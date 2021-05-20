@@ -145,5 +145,12 @@ We only have to format to set up this string:
 
 # Setup retrospective experiments
 
+# Data resource for retro and how to setup new observation. 
+
+# Archive (levels of archive) and clean (control how many cycles we need to clean) process in retro 
+
+turn of write permission for retro data
+
+
 
 
