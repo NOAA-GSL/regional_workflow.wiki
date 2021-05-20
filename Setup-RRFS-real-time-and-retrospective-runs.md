@@ -11,8 +11,10 @@ There are many config.sh files in RRFS_dev1 branch, which can be used as a start
 ## workflow directory:
 
 The workflow directory can be set by:
+
 * EXPT_BASEDIR="yourOwnSpace"
 * EXPT_SUBDIR="RRFS_dev1"
+
 This directory "yourOwnSpace/RRFS_dev1" contents XML, model namelist/configure, links to the fix files, var_defns.sh, and launch_FV3LAM_wflow.sh. You will control the experiment from this directory. You can manually run experiment by:
 ./launch_FV3LAM_wflow.sh
 You can also check the experiment running status through rocotocheck, rocotostatus, and other rocoto command.
