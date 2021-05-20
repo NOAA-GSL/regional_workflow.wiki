@@ -1,5 +1,5 @@
 This is instruction on how to set up the options in config.sh file for real-time and retrospective runs. 
-There are many config.sh files in RRFS_dev1 branch, which can be used a start for your won experiments:
+There are many config.sh files in RRFS_dev1 branch, which can be used as a start for your won experiments:
 * config.sh.3DRTMA_dev1    : 3DRTMA
 * config.sh.RRFS_AK_dev1   : RRFS 3-km Alaska hourly cycling
 * config.sh.RRFS_dev1      : RRFS 3-km CONUS hourly cycling
