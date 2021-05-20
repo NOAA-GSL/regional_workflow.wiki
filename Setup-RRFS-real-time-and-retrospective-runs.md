@@ -43,7 +43,66 @@ The products are in: "yourOwnSpace/com/${NET}/para/${RUN}.${YYYYMMDD}/${HH}"
 ARCHIVEDIR="/5year/BMC/wrfruc/rrfs_dev1"
 
 
-2. Setup real-time and retrospective 
+# Use group cycldef to construct cycles
+The current workflow uses groups to control which task should be in certain cycle (run time).
+
+## groups and tasks
+
+We have defined 10 groups and here is a list of the group:
+
+*   INITIAL_CYCLEDEF: cycle to generate cold start initial condition, you should see tasks get_extra_ics and make_ics in this cycle.
+*   BOUNDARY_CYCLEDEF: cycle to generate boundary condition, you should see tasks get_extra_lbcs and make_lbcs in this cycle.
+*   BOUNDARY_LONG_CYCLEDEF: same as BOUNDARY_CYCLEDEF but will generate longer boundary conditions based on the setup
+*   PREP_COLDSTART_CYCLEDEF: cycle to build FV3LAM model run directory and stage cold start files from the same cycle for INPUT, task is "prep_clodstart"
+*   PREP_WARMSTART_CYCLEDEF: cycle to build FV3LAM model run directory and stage warm start files from the past 6 cycles for INPUT, task is "prep_warmstart"
+*   ANALYSIS_CYCLEDEF: cycle to conduct GSI analysis, cloud analysis, preparing radar tten; tasks include: process_radar_ref, process_lghtning, process_bufr, anal_gsi, radar_ref2tten, cldanl_nonvar.
+*   FORECAST_CYCLEDEF: cycle to run fv3lam; tasks include run_fcst, python_skewt, clean
+*   POSTPROC_CYCLEDEF: cycle to run postprocess; tasks include run_post, run_ncl, run_ncl_zip
+*   POSTPROC_LONG_CYCLEDEF: same as POSTPROC_CYCLEDEF but add more post-process tasks
+*   ARCHIVE_CYCLEDEF: cycle to run archive
+
+## setup cycles using CYCLEDEF and related parameters
+The setup of CYCLEDEF is decided by experiment target and available data. We will discuss this topic in three sections: analysis and forecast; prepare initial and boundary; postprocess
+### analysis and forecast
+The analysis and forecast are center of the whole system. When we talk about this part, we assume the boundary and cold start initial conditions are always available and we are not thinking how to provide the products yet.
+
+The following option set the data assimilation interval:
+
+* DA_CYCLE_INTERV="1"
+
+It can be 1 to 6 but usually set to 1 or 3 for hourly cycle and 3 hourly cycle. The cold start only test does not use this parameter.
+After you set cycling frequency, you need to set:
+* PREP_COLDSTART_CYCLEDEF: the cycle has cold start: one or twice per day can be any hour that has cold start initial conditions.
+* PREP_WARMSTART_CYCLEDEF: the cycle has warm start: rest of the hours other than PREP_COLDSTART_CYCLEDEF based on cycle frequency; it will build model INPUT directory based on previous 6 cycles of the forecast RESTART files.
+* ANALYSIS_CYCLEDEF: the cycle run GSI analysis and other data related tasks: match cycle frequency hourly or 3-hourly.
+* FORECAST_CYCLEDEF: the cycle run fv3lam: the same as ANALYSIS_CYCLEDEF but does not need to be.
+
+The length of the forecast for each hour can be control by setting:
+* #FCST_LEN_HRS_CYCLES=(48 18 18 18 18 18 48 18 18 18 18 18 48 18 18 18 18 18 48 18 18 18 18 18)
+* for i in {0..23}; do FCST_LEN_HRS_CYCLES[$i]=18; done
+* for i in {0..23..6}; do FCST_LEN_HRS_CYCLES[$i]=48; done
+Here we set cycle 0,06,12,18Z to run 48-h forecast and rest of cycles run 18-h forecast.
 
 
-3. type of experiments
+
+
+
+
+
+
+
+
+
+
+
+
+
+# real-time or retrospective
+
+
+
+
+Setup real-time and retrospective 
+
+
+type of experiments
