@@ -141,16 +141,92 @@ We only have to format to set up this string:
 2) start_time(YYYYMMDDHH00) end_time(YYYYMMDDHH00) interval(HH:MM:SS)
      for example: 202104010000 202104310000 12:00:00
 
+# Setup cold start runs
+The default setup are data assimilation. to set up cold start run only, just need to comment out or delete:
+* DO_DACYCLE="true"
+
+The cold start run is a subset of the DA cycles. The default for "DO_DACYCLE" is false, which will only build 
+initial/boundary condition, model forecast, post process in to workflow. The following CYCEDEF works for cold start:
+
+*   INITIAL_CYCLEDEF:
+*   BOUNDARY_CYCLEDEF: 
+*   PREP_COLDSTART_CYCLEDEF:
+*   FORECAST_CYCLEDEF:
+*   POSTPROC_CYCLEDEF:
+*   ARCHIVE_CYCLEDEF:
+
+Most of time, the BOUNDARY_LONG_CYCLEDEF and POSTPROC_LONG_CYCLEDEF can also be used but are not needed for most of the cold start runs as all cold start runs make the same length of the forecast. The INITIAL_CYCLEDEF, BOUNDARY_CYCLEDEF, PREP_COLDSTART_CYCLEDEF, FORECAST_CYCLEDEF, POSTPROC_CYCLEDEF should have the same hours for most of the cold start. The PREP_COLDSTART_CYCLEDEF does depend on both initial and boundary tasks. If cold start need to run earlier in real time, "EXTRN_MDL_LBCS_OFFSET_HRS" need to set to a number to
+make boundary from previous external model cycles. For example, "EXTRN_MDL_LBCS_OFFSET_HRS=3" for RAP boundary will use 21Z RAP forecast for 00Z cold start model forecast.  
+
 # Setup real time runs
+Most of the sample configurations are set to run real-time, which means the following two options are comment out/set to false/not shown in config.sh:
+* DO_RETRO="true"
+* LBCS_ICS_ONLY="true"
+
+We will discuss the retrospective experiment in the next section. For real-time run, most of tasks control by time:
+* boundary and initial condition: the tasks will run only all the external model forecast for boundary and initial available. But the external model forecast usually arrive much later than the current cycle. For example, RAP/HRRR arrives two hours later than current cycle and GFS arrives 5-6 hours later than current cycle. So, the boundary prepared in current cycle is actually used by cycles much later than current cycle. But the initial condition needs to be ready for cold start cycles, "EXTRN_MDL_ICS_OFFSET_HRS" can be used to get forecast from previous external model cycle for initial condition, like EXTRN_MDL_ICS_OFFSET_HRS=3 for GFS will used 3-h forecast from GFS 00Z cycle to generate initial condition for 3Z RRFS cold start cycle.
+*data preprocess and GSI analysis: we have set the time dependence for all data preprocess and GSI analysis to make sure they are NOT start before the typical data arrive time. We need to know when data will arrive and set the corresponding time in "templates/FV3LAM_wflow.xml":
+
+` <!ENTITY START_TIME_ANALYSIS     "02:37:00">`
+ `<!ENTITY START_TIME_CONVENTIONAL "00:40:00">`
+ `<!ENTITY START_TIME_NSSLMOSIAC   "00:45:00">`
+ `<!ENTITY START_TIME_LIGHTNINGNC  "00:45:00">`
+
+Please not the GSI can be run without any observations. The GSI analysis does not depend on any data preprocess or data observation files. When GSI needs to start, it will run with whatever available observations. Also, the "START_TIME_ANALYSIS" is the time that prep_warmstart start to look for background more than 1-h forecast (for hourly cycle) because the previous cycle is delayed too much. 
 
 # Setup retrospective experiments
 
-# Data resource for retro and how to setup new observation. 
+The current retro runs are constructed as two steps:
+
+1. prepare boundary and initial condition:
+set the following two options to "true"
+* DO_RETRO="true"
+* LBCS_ICS_ONLY="true"
+and the generate the workflow and run workflow to prepare all the boundary condition and initial conditions.
+
+2. run cycles
+After all boundary and initial conditions are generated, come back the ush directory and set 
+* DO_RETRO="true"
+* LBCS_ICS_ONLY="false"
+
+or comment LBCS_ICS_ONLY out.
+You need to generate the workflow again and then run the workflow for cold start runs or data assimilation cycles runs.
+Because the real-time run always use the boundary from older external model forecast, "EXTRN_MDL_LBCS_SEARCH_OFFSET_HRS" is used to
+set which older boundary condition should be used in the retro runs. If it is 3, it will start looking for boundary 3-hour and older.
+
+The retro also assume all the data are available. We may need to add the dependence to the certain data assimilation components to make sure 
+they are running in certain order.
+
+## effective retro runs:
+Also, we need to discuss if we need to share a common set of boundary and initial condition, how to start from a warm started cycles, the right "cyclethrottle" numbers for retros.
+
+## Data stage
+We need a common location for all of the retrospective data. Need to turn off write permission for retro data
+
+# Data assimilation configurations
+## how to setup new observation
+1) need to make sure the GSI convinfo and satinfo (in fix directory) are set right
+2) need to add more elements to **obs_files_source**  and **obs_files_target** in regional_workflow/scripts/exregional_run_analysis.sh:
+ obs_files_source[0]=${obspath_tmp}/${obsfileprefix}.t${HH}z.prepbufr.tm00
+ obs_files_target[0]=prepbufr
+ obs_files_source[1]=${obspath_tmp}/${obsfileprefix}.t${HH}z.satwnd.tm00.bufr_d
+ obs_files_target[1]=satwndbufr
+ obs_files_source[2]=${obspath_tmp}/${obsfileprefix}.t${HH}z.nexrad.tm00.bufr_d
+ obs_files_target[2]=l2rwbufr
+
+## Radar tten and cloud analysis:
+Those two will add the tasks to do radar tten and non-var cloud analysis:
+* DO_NONVAR_CLDANAL="true"
+* DO_REFL2TTEN="true"
+
+Three more options can be used for radar tten:
+
+* OBSPATH_NSSLMOSIAC=/public/data/radar/nssl/mrms/conus
+* RADARREFL_TIMELEVEL=(0 15 30 45)
+* FH_DFI_RADAR="0.0,0.25,0.5"
+
+RADARREFL_TIMELEVEL will set how often and which minutes after the cycle hour to preprocess the radar data
+FH_DFI_RADAR will decide when radar tten will be used in the forecast. Here the example is to use radar tten 
+in the first 30 minutes of the forecast and read the radar tten at 00 and 15 minutes of the forecast.
 
 # Archive (levels of archive) and clean (control how many cycles we need to clean) process in retro 
-
-turn of write permission for retro data
-
-
-
-
